@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 from load_data import load_data
@@ -45,6 +46,26 @@ def year_results(year, dates, changes):
     ]
 
 
+def draw_bars(path, averages, growth, fall):
+    """Показать оба сравнения в одном масштабе."""
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4), sharey=True,
+                                     width_ratios=[4, 1])
+    bars = left.bar(MONTHS, averages)
+    left.bar_label(bars, fmt="%.3f", fontsize=9, padding=3)
+    left.set_title("Дневные изменения цены на золото по месяцам")
+    left.set_xlabel("Месяц")
+    left.set_ylabel("Среднее изменение по модулю, %")
+    left.margins(y=0.12)
+    left.set_ylim(bottom=0)
+
+    bars = right.bar(["Рост", "Падение"], [growth, fall], color=["tab:blue", "tab:orange"])
+    right.bar_label(bars, fmt="%.4f", padding=3)
+    right.set_title("Рост и падение")
+    right.set_xlabel("Направление")
+    fig.savefig(path / "averages.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     records = load_data(project / "data" / "source.csv")
@@ -61,6 +82,11 @@ def main():
     averages = average_by_month(months, changes)
     best = np.argmax(averages)
     lowest = np.argmin(averages)
+
+    positive = changes[changes > 0]
+    negative = changes[changes < 0]
+    growth = positive.mean()
+    fall = np.abs(negative).mean()
 
     report = [
         f"Строк без заголовка {len(records)}",
@@ -93,13 +119,24 @@ def main():
 
     difference = deviations[2025] - deviations[2001]
     report.append(f"Разность стандартных отклонений (2025 минус 2001) {difference:+.4f} п. п.")
+    report.extend([
+        "",
+        f"Дней роста {len(positive)}, средний рост {growth:.4f} %",
+        f"Дней падения {len(negative)}, среднее падение по модулю {fall:.4f} %",
+        f"Дней без изменения {len(changes[changes == 0])}",
+        f"Разность средних (рост минус падение по модулю) {growth - fall:+.6f} п. п."
+    ])
 
     results = project / "results"
+    charts = project / "charts"
     results.mkdir(exist_ok=True)
+    charts.mkdir(exist_ok=True)
     text = "\n".join(report)
     print(text)
     with open(results / "answers.txt", "w", encoding="utf-8") as file:
         file.write(text + "\n")
+
+    draw_bars(charts, averages, growth, fall)
 
 
 if __name__ == "__main__":
