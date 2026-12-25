@@ -27,6 +27,24 @@ def average_by_month(months, changes):
     return averages
 
 
+def year_results(year, dates, changes):
+    """Найти среднее, разброс и крайние значения за год."""
+    months = set(day.month for day in dates)
+    if len(months) != 12:
+        raise ValueError(f"За {year} год есть данные не за все месяцы")
+    near_zero = changes[np.abs(changes) <= 1]
+    low = changes.argmin()
+    high = changes.argmax()
+    return [
+        f"{year} год, {len(changes)} дней с {dates[0]:%d.%m.%Y} по {dates[-1]:%d.%m.%Y}",
+        f"Среднее изменение {changes.mean():+.4f} %",
+        f"Стандартное отклонение {changes.std():.4f} п. п.",
+        f"В пределах от −1 % до +1 % включительно {len(near_zero)} дней",
+        f"Минимум {changes[low]:.4f} % ({dates[low]:%d.%m.%Y})",
+        f"Максимум {changes[high]:+.4f} % ({dates[high]:%d.%m.%Y})"
+    ]
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     records = load_data(project / "data" / "source.csv")
@@ -64,6 +82,17 @@ def main():
     report.append(f"Максимум — {MONTHS[best]} ({best + 1}-й месяц), {averages[best]:.4f} %")
     report.append(f"Минимум — {MONTHS[lowest]} ({lowest + 1}-й месяц), {averages[lowest]:.4f} %")
     report.append(f"Разница между месяцами {averages[best] - averages[lowest]:.4f} п. п.")
+
+    deviations = {}
+    for year in [2001, 2025]:
+        mask = years == year
+        year_changes = changes[mask]
+        report.append("")
+        report.extend(year_results(year, change_dates[mask], year_changes))
+        deviations[year] = year_changes.std()
+
+    difference = deviations[2025] - deviations[2001]
+    report.append(f"Разность стандартных отклонений (2025 минус 2001) {difference:+.4f} п. п.")
 
     results = project / "results"
     results.mkdir(exist_ok=True)
