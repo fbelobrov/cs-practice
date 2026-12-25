@@ -93,6 +93,17 @@ def draw_years(path, years, prices, changes):
     plt.close(fig2)
 
 
+def draw_histogram(path, changes):
+    """Показать распределение дневных изменений за весь период."""
+    fig, ax = plt.subplots(figsize=(8, 4))
+    ax.hist(changes, bins=60, edgecolor="white")
+    ax.set_title("Распределение дневных изменений цены на золото")
+    ax.set_xlabel("Изменение цены, %")
+    ax.set_ylabel("Число торговых дней")
+    fig.savefig(path / "histogram.png", dpi=160, bbox_inches="tight")
+    plt.close(fig)
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     records = load_data(project / "data" / "source.csv")
@@ -165,6 +176,7 @@ def main():
 
     draw_bars(charts, averages, growth, fall)
     draw_years(charts, years, prices[1:], changes)
+    draw_histogram(charts, changes)
 
 
 if __name__ == "__main__":
