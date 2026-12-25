@@ -66,6 +66,33 @@ def draw_bars(path, averages, growth, fall):
     plt.close(fig)
 
 
+def draw_years(path, years, prices, changes):
+    """Сравнить разброс изменений и движение цен за два года."""
+    fig1, ax1 = plt.subplots(figsize=(9, 4))
+    fig2, ax2 = plt.subplots(figsize=(9, 4))
+    for year in [2001, 2025]:
+        mask = years == year
+        year_prices = prices[mask]
+        days = np.arange(1, len(year_prices) + 1)
+        ax1.scatter(days, changes[mask], s=16, alpha=0.7, label=str(year))
+        ax2.plot(days, year_prices / year_prices[0] * 100, label=str(year))
+
+    ax1.axhline(0, color="gray", linewidth=0.8)
+    ax1.set_title("Дневные изменения цены на золото в 2001 и 2025 годах")
+    ax1.set_xlabel("Номер торгового дня с начала года")
+    ax1.set_ylabel("Изменение цены, %")
+    ax1.legend()
+    fig1.savefig(path / "scatter.png", dpi=160, bbox_inches="tight")
+    plt.close(fig1)
+
+    ax2.set_title("Цена золота относительно первого закрытия года")
+    ax2.set_xlabel("Номер торгового дня с начала года")
+    ax2.set_ylabel("Индекс цены, первый день = 100")
+    ax2.legend()
+    fig2.savefig(path / "prices.png", dpi=160, bbox_inches="tight")
+    plt.close(fig2)
+
+
 def main():
     project = Path(__file__).resolve().parent.parent
     records = load_data(project / "data" / "source.csv")
@@ -137,6 +164,7 @@ def main():
         file.write(text + "\n")
 
     draw_bars(charts, averages, growth, fall)
+    draw_years(charts, years, prices[1:], changes)
 
 
 if __name__ == "__main__":
